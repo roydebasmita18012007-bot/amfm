@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="An interactive, high-fidelity AM & FM Modulation Learning Simulator featuring real-time waveforms, dynamic formula highlighting, and spectrum calculations.">
+    <title>AM & FM Modulation Learning Simulator</title>
+    
+    <!-- Google Fonts: Outfit (modern display) & JetBrains Mono (technical readouts) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Link Custom Styling -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-logo">
+            <svg class="icon-pulse" viewBox="0 0 24 24" width="28" height="28" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+            <h1>ModuSim <span class="badge">AM / FM Pro</span></h1>
+        </div>
+        <div class="header-status">
+            <span class="status-indicator active"></span>
+            <span class="status-text">Physics Engine: Active</span>
+        </div>
+    </header>
+
+    <main class="dashboard-grid">
+        <!-- COLUMN 1: CONTROL PANEL -->
+        <aside class="panel controls-panel" id="controlsSection">
+            <div class="panel-header">
+                <h2>Parameter Controls</h2>
+                <div class="header-actions">
+                    <button id="btnReset" title="Reset to Defaults" class="icon-button">
+                        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M23 4v6h-6M1 20v-6h6"/>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modulation Type Selector -->
+            <div class="control-group">
+                <label class="group-label">Modulation Type</label>
+                <div class="toggle-container">
+                    <button class="toggle-btn active" id="btnAM" data-mode="AM">AM (Amplitude)</button>
+                    <button class="toggle-btn" id="btnFM" data-mode="FM">FM (Frequency)</button>
+                </div>
+            </div>
+
+            <!-- Carrier Wave Controls -->
+            <div class="control-group" id="grpCarrier">
+                <label class="group-label carrier-color">Carrier Signal (c(t))</label>
+                
+                <div class="slider-wrapper" data-highlight="Ac">
+                    <div class="slider-info">
+                        <span>Amplitude (A<sub>c</sub>)</span>
+                        <div class="value-badge"><span id="valAc">2.5</span> V</div>
+                    </div>
+                    <input type="range" id="sldAc" min="1.0" max="5.0" step="0.1" value="2.5" class="slider-carrier">
+                </div>
+
+                <div class="slider-wrapper" data-highlight="fc">
+                    <div class="slider-info">
+                        <span>Frequency (f<sub>c</sub>)</span>
+                        <div class="value-badge"><span id="valfc">400</span> Hz</div>
+                    </div>
+                    <input type="range" id="sldfc" min="100" max="1000" step="10" value="400" class="slider-carrier">
+                </div>
+            </div>
+
+            <!-- Modulating Wave Controls -->
+            <div class="control-group" id="grpMessage">
+                <label class="group-label message-color">Message Signal (m(t))</label>
+
+                <div class="slider-wrapper" data-highlight="Am">
+                    <div class="slider-info">
+                        <span>Amplitude (A<sub>m</sub>)</span>
+                        <div class="value-badge"><span id="valAm">2.0</span> V</div>
+                    </div>
+                    <input type="range" id="sldAm" min="0.0" max="5.0" step="0.1" value="2.0" class="slider-message">
+                </div>
+
+                <div class="slider-wrapper" data-highlight="fm">
+                    <div class="slider-info">
+                        <span>Frequency (f<sub>m</sub>)</span>
+                        <div class="value-badge"><span id="valfm">30</span> Hz</div>
+                    </div>
+                    <input type="range" id="sldfm" min="5" max="100" step="1" value="30" class="slider-message">
+                </div>
+            </div>
+
+            <!-- Modulator Specific Controls -->
+            <div class="control-group" id="grpModulator">
+                <label class="group-label special-color">Modulation Parameter</label>
+
+                <!-- Displayed for FM only -->
+                <div class="slider-wrapper hidden" id="wrapperDev" data-highlight="df">
+                    <div class="slider-info">
+                        <span>Frequency Dev. (&Delta;f)</span>
+                        <div class="value-badge"><span id="valdf">75</span> Hz</div>
+                    </div>
+                    <input type="range" id="slddf" min="10" max="200" step="5" value="75" class="slider-special">
+                </div>
+
+                <!-- Displayed for AM only -->
+                <div class="slider-wrapper" id="wrapperMu" data-highlight="mu">
+                    <div class="slider-info">
+                        <span>Modulation Index (&mu;)</span>
+                        <div class="value-badge"><span id="valmu">0.80</span></div>
+                    </div>
+                    <!-- Disabled slider representing mu, can be dragged to adjust Am relative to Ac -->
+                    <input type="range" id="sldmu" min="0.0" max="2.0" step="0.05" value="0.80" class="slider-special">
+                </div>
+
+                <!-- Additive Noise -->
+                <div class="slider-wrapper" data-highlight="noise">
+                    <div class="slider-info">
+                        <span>Additive Channel Noise (&sigma;)</span>
+                        <div class="value-badge"><span id="valNoise">0.00</span> V</div>
+                    </div>
+                    <input type="range" id="sldNoise" min="0.00" max="1.50" step="0.05" value="0.00" class="slider-noise">
+                </div>
+            </div>
+
+            <!-- Visualizer Settings -->
+            <div class="control-group">
+                <label class="group-label">Oscilloscope Settings</label>
+                
+                <div class="slider-wrapper">
+                    <div class="slider-info">
+                        <span>Time Base Zoom (X-axis)</span>
+                        <div class="value-badge"><span id="valZoomX">1.0</span>x</div>
+                    </div>
+                    <input type="range" id="sldZoomX" min="0.5" max="4.0" step="0.1" value="1.0">
+                </div>
+
+                <div class="slider-wrapper">
+                    <div class="slider-info">
+                        <span>Gain Scale (Y-axis)</span>
+                        <div class="value-badge"><span id="valZoomY">1.0</span>x</div>
+                    </div>
+                    <input type="range" id="sldZoomY" min="0.5" max="2.0" step="0.1" value="1.0">
+                </div>
+
+                <div class="slider-wrapper">
+                    <div class="slider-info">
+                        <span>Animation Speed</span>
+                        <div class="value-badge"><span id="valSpeed">1.0</span>x</div>
+                    </div>
+                    <input type="range" id="sldSpeed" min="0.0" max="2.0" step="0.1" value="1.0">
+                </div>
+            </div>
+
+            <!-- Simulation Controls -->
+            <div class="play-controls">
+                <button id="btnPlayPause" class="btn btn-primary">
+                    <svg class="icon-play" id="iconPlay" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="0" style="display: none;">
+                        <polygon points="5 3 19 12 5 21 5 3"/>
+                    </svg>
+                    <svg class="icon-pause" id="iconPause" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" stroke="currentColor" stroke-width="0">
+                        <rect x="6" y="4" width="4" height="16"/>
+                        <rect x="14" y="4" width="4" height="16"/>
+                    </svg>
+                    <span id="txtPlayPause">Pause Simulation</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- COLUMN 2: OSCILLOSCOPE SCROLL WAVES -->
+        <section class="panel visualizer-panel">
+            <div class="panel-header">
+                <h2>Real-Time Waveforms</h2>
+                <div class="oscilloscope-legend">
+                    <span class="legend-item message-color"><span class="legend-dot"></span>Message</span>
+                    <span class="legend-item carrier-color"><span class="legend-dot"></span>Carrier</span>
+                    <span class="legend-item modulated-color"><span class="legend-dot"></span>Modulated</span>
+                    <span class="legend-item envelope-color" id="legendEnvelope"><span class="legend-dot dashed"></span>Envelope</span>
+                </div>
+            </div>
+
+            <div class="oscilloscopes-container">
+                <!-- Message Signal Scope -->
+                <div class="scope-card" data-scope="message">
+                    <div class="scope-title">
+                        <span>Message Signal m(t)</span>
+                        <span class="scope-val-readout" id="readoutMessage">0.00 V</span>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="cnvMessage"></canvas>
+                        <div class="scope-y-label">+5V</div>
+                        <div class="scope-y-label negative">-5V</div>
+                    </div>
+                </div>
+
+                <!-- Carrier Signal Scope -->
+                <div class="scope-card" data-scope="carrier">
+                    <div class="scope-title">
+                        <span>Carrier Signal c(t)</span>
+                        <span class="scope-val-readout" id="readoutCarrier">0.00 V</span>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="cnvCarrier"></canvas>
+                        <div class="scope-y-label">+5V</div>
+                        <div class="scope-y-label negative">-5V</div>
+                    </div>
+                </div>
+
+                <!-- Modulated Signal Scope -->
+                <div class="scope-card" data-scope="modulated">
+                    <div class="scope-title">
+                        <span>Modulated Signal s(t)</span>
+                        <span class="scope-val-readout" id="readoutModulated">0.00 V</span>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="cnvModulated"></canvas>
+                        <div class="scope-y-label" id="modulatedMaxY">+5V</div>
+                        <div class="scope-y-label negative" id="modulatedMinY">-5V</div>
+                    </div>
+                </div>
+
+                <!-- Comprehensive Theory, Math & Formula Reference System -->
+                <div class="theory-workspace-container">
+                    <div class="theory-tabs-nav" role="tablist">
+                        <button class="tab-nav-btn active" data-tab="eqIndex" role="tab">📐 Formula Index</button>
+                        <button class="tab-nav-btn" data-tab="fundamentals" role="tab">📻 AM/FM Basics</button>
+                        <button class="tab-nav-btn" data-tab="modIndex" role="tab">📈 Index & Overmod</button>
+                        <button class="tab-nav-btn" data-tab="spectrumBw" role="tab">📊 Spectrum & BW</button>
+                        <button class="tab-nav-btn" data-tab="powerAllocation" role="tab">⚡ Power Theory</button>
+                    </div>
+
+                    <div class="theory-tabs-content">
+                        <!-- Tab 1: Formula Index -->
+                        <div class="tab-pane active" id="tab-eqIndex" role="tabpanel">
+                            <div class="theory-grid-layout">
+                                <div class="grid-card">
+                                    <h4>Active Mode Equation</h4>
+                                    <div class="equation-container" id="formulaAM">
+                                        <div class="equation-math">
+                                            s(t) = <span class="math-item" data-term="Ac" title="Carrier Amplitude">A<sub>c</sub></span> [1 + <span class="math-item" data-term="mu" title="Modulation Index (Am / Ac)">&mu;</span> cos(2&pi; <span class="math-item" data-term="fm" title="Message Frequency">f<sub>m</sub></span> t)] cos(2&pi; <span class="math-item" data-term="fc" title="Carrier Frequency">f<sub>c</sub></span> t)
+                                        </div>
+                                    </div>
+                                    <div class="equation-container hidden" id="formulaFM">
+                                        <div class="equation-math">
+                                            s(t) = <span class="math-item" data-term="Ac" title="Carrier Amplitude">A<sub>c</sub></span> cos(2&pi; <span class="math-item" data-term="fc" title="Carrier Frequency">f<sub>c</sub></span> t + <span class="math-item" data-term="beta" title="Modulation Index (Δf / fm)">&beta;</span> sin(2&pi; <span class="math-item" data-term="fm" title="Message Frequency">f<sub>m</sub></span> t))
+                                        </div>
+                                    </div>
+                                    <p class="formula-desc" style="margin-top:8px;">Hover over variables to highlight inputs and display guide lines on waveforms.</p>
+                                </div>
+                                <div class="grid-card">
+                                    <h4>System Calculations & Formulas</h4>
+                                    <div class="theory-table-wrapper">
+                                        <table class="theory-math-table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Parameter</th>
+                                                    <th>AM Formula</th>
+                                                    <th>FM Formula</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>Mod. Index</td>
+                                                    <td><span class="math-item" data-term="mu">&mu;</span> = A<sub>m</sub> / A<sub>c</sub></td>
+                                                    <td><span class="math-item" data-term="beta">&beta;</span> = &Delta;f / f<sub>m</sub></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>Bandwidth (B)</td>
+                                                    <td>B = 2 &middot; <span class="math-item" data-term="fm">f<sub>m</sub></span></td>
+                                                    <td>B &approx; 2(&Delta;f + <span class="math-item" data-term="fm">f<sub>m</sub></span>)</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>Sidebands</td>
+                                                    <td>f<sub>c</sub> &plusmn; <span class="math-item" data-term="fm">f<sub>m</sub></span></td>
+                                                    <td>f<sub>c</sub> &plusmn; n &middot; <span class="math-item" data-term="fm">f<sub>m</sub></span></td>
+                                                </tr>
+                                                <tr>
+                                                    <td>Carrier Power</td>
+                                                    <td>P<sub>c</sub> = <span class="math-item" data-term="Ac">A<sub>c</sub></span><sup>2</sup> / 2</td>
+                                                    <td>P<sub>c</sub> = <span class="math-item" data-term="Ac">A<sub>c</sub></span><sup>2</sup> / 2</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>Sideband Power</td>
+                                                    <td>P<sub>sb</sub> = P<sub>c</sub> &middot; <span class="math-item" data-term="mu">&mu;</span><sup>2</sup> / 2</td>
+                                                    <td>P<sub>sb</sub> = P<sub>c</sub>(1 - J<sub>0</sub><sup>2</sup>(<span class="math-item" data-term="beta">&beta;</span>))</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>Total Power</td>
+                                                    <td>P<sub>t</sub> = P<sub>c</sub>(1 + <span class="math-item" data-term="mu">&mu;</span><sup>2</sup> / 2)</td>
+                                                    <td>P<sub>t</sub> = P<sub>c</sub> (Constant)</td>
+                                                </tr>
+                                                <tr>
+                                                    <td>Efficiency (&eta;)</td>
+                                                    <td>&eta; = <span class="math-item" data-term="mu">&mu;</span><sup>2</sup> / (2 + <span class="math-item" data-term="mu">&mu;</span><sup>2</sup>)</td>
+                                                    <td>N/A (Constant Envelope)</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab 2: AM/FM Basics -->
+                        <div class="tab-pane" id="tab-fundamentals" role="tabpanel">
+                            <div class="theory-grid-layout">
+                                <div class="grid-card">
+                                    <h4>Amplitude Modulation (AM) Fundamentals</h4>
+                                    <p>In AM, the instantaneous amplitude of a high-frequency carrier wave is varied in linear proportion to the instantaneous amplitude of the lower-frequency modulating message signal. The carrier frequency and phase remain completely constant.</p>
+                                    <p>AM is historically the earliest form of radio modulation. It is simple to generate and can be demodulated using cheap, passive diode envelope detectors, but it suffers from low power efficiency and high vulnerability to static and atmospheric noise.</p>
+                                </div>
+                                <div class="grid-card">
+                                    <h4>Frequency Modulation (FM) Fundamentals</h4>
+                                    <p>In FM, the frequency of the carrier wave is dynamically shifted away from its central rest frequency by an amount proportional to the amplitude of the message wave, while the overall amplitude of the modulated signal remains strictly constant.</p>
+                                    <p>FM provides vastly superior signal-to-noise ratios (SNR) and noise immunity compared to AM. Because the message is encoded in the wave's zero-crossings (frequency) rather than its envelope, amplitude spikes from noise can be sliced off in the receiver using a limiter circuit.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab 3: Index & Overmodulation -->
+                        <div class="tab-pane" id="tab-modIndex" role="tabpanel">
+                            <div class="theory-grid-layout">
+                                <div class="grid-card">
+                                    <h4>AM Modulation Index (&mu;) & Overmodulation</h4>
+                                    <p>The AM modulation index is defined as &mu; = A<sub>m</sub> / A<sub>c</sub>. It indicates the modulation depth:</p>
+                                    <ul>
+                                        <li><strong>&mu; < 1 (Under-modulation):</strong> Normal operation. The envelope never touches the zero axis. Simple envelope detection works perfectly.</li>
+                                        <li><strong>&mu; = 1 (100% Modulation):</strong> Maximum linear AM limit. Envelope peaks reach 2A<sub>c</sub>, troughs touch 0V.</li>
+                                        <li><strong>&mu; > 1 (Overmodulation):</strong> The message exceeds the carrier. The envelope crosses zero, creating a 180&deg; phase reversal. Diode detectors clip this boundary, introducing severe envelope distortion. Synchronous detection is required.</li>
+                                    </ul>
+                                </div>
+                                <div class="grid-card">
+                                    <h4>FM Modulation Index (&beta;) & Frequency Deviation</h4>
+                                    <p>The FM index is &beta; = &Delta;f / f<sub>m</sub>, where &Delta;f is the maximum frequency deviation from the carrier center frequency.</p>
+                                    <p>Unlike AM where &mu; must stay under 1, FM's &beta; can be much larger than 1. Narrowband FM (NBFM) operates with &beta; &ll; 1, concentrating power in a narrow band. Wideband FM (WBFM) operates with &beta; &gt; 1, generating vast numbers of sidebands for high-fidelity communication.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab 4: Spectrum & BW -->
+                        <div class="tab-pane" id="tab-spectrumBw" role="tabpanel">
+                            <div class="theory-grid-layout">
+                                <div class="grid-card">
+                                    <h4>AM Discrete Spectrum</h4>
+                                    <p>The spectrum of an AM (DSB-LC) signal contains exactly three frequencies:</p>
+                                    <ul>
+                                        <li>The central carrier frequency <strong>f<sub>c</sub></strong> with amplitude <strong>A<sub>c</sub></strong>.</li>
+                                        <li>The Lower Sideband (LSB) at <strong>f<sub>c</sub> - f<sub>m</sub></strong> with amplitude <strong>&mu;A<sub>c</sub>/2</strong>.</li>
+                                        <li>The Upper Sideband (USB) at <strong>f<sub>c</sub> + f<sub>m</sub></strong> with amplitude <strong>&mu;A<sub>c</sub>/2</strong>.</li>
+                                    </ul>
+                                    <p>The required transmission bandwidth is always exactly twice the modulating frequency: <strong>B = 2 &middot; f<sub>m</sub></strong>.</p>
+                                </div>
+                                <div class="grid-card">
+                                    <h4>FM Bessel Spectrum & Carson's Rule</h4>
+                                    <p>FM creates an infinite number of sidebands spaced at <strong>f<sub>c</sub> &plusmn; n &middot; f<sub>m</sub></strong>. The amplitude of the carrier and each sideband pair is given by Bessel functions of the first kind: <strong>A<sub>c</sub> &middot; J<sub>n</sub>(&beta;)</strong>.</p>
+                                    <p>Although the spectrum is infinite, 98% of total signal power is contained within a finite bandwidth defined by <strong>Carson's Rule</strong>: <strong>B = 2(&Delta;f + f<sub>m</sub>) = 2f<sub>m</sub>(&beta; + 1)</strong>. Frequencies outside this boundary are ignored.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab 5: Power Theory -->
+                        <div class="tab-pane" id="tab-powerAllocation" role="tabpanel">
+                            <div class="theory-grid-layout">
+                                <div class="grid-card">
+                                    <h4>AM Power Distribution & Efficiency</h4>
+                                    <p>The total power of an AM wave is distributed as: <strong>P<sub>t</sub> = P<sub>c</sub>(1 + &mu;<sup>2</sup>/2)</strong>, where P<sub>c</sub> = A<sub>c</sub><sup>2</sup>/2 is the carrier power.</p>
+                                    <p>The carrier component consumes at least 66.7% of the total transmitted power but carries <em>no message information</em>. The intelligence lies entirely in the sidebands. At maximum linear modulation (&mu; = 1), the sidebands consume only 33.3% of the power. Thus, AM efficiency &eta; is capped at <strong>33.3%</strong>, with the remaining 66.7% wasted in transmitting the carrier.</p>
+                                </div>
+                                <div class="grid-card">
+                                    <h4>FM Constant Power Distribution</h4>
+                                    <p>The total power of an FM wave is constant and independent of the modulation depth: <strong>P<sub>t</sub> = P<sub>c</sub> = A<sub>c</sub><sup>2</sup>/2</strong>.</p>
+                                    <p>In FM, modulation does not increase the total power of the transmitted signal. Instead, it redistributes the constant carrier power into the sideband components. As &beta; increases, power flows out of the carrier component J<sub>0</sub>(&beta;) and spreads into the sideband components J<sub>n</sub>(&beta;) according to the mathematical identity &sum; J<sub>n</sub><sup>2</sup>(&beta;) = 1. No power is wasted on an idle carrier.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Dynamic Noise Guidance Footnote -->
+                    <div class="theory-footnote-banner">
+                        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="9" x2="12" y2="13"/>
+                            <line x1="12" y1="17" x2="12.01" y2="17"/>
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                        </svg>
+                        <span id="noiseTheoryText">Under clean conditions, both AM and FM recover messages perfectly...</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- COLUMN 3: FFT SPECTRUM & CALCULATIONS -->
+        <section class="panel analysis-panel">
+            <!-- Spectrum Card -->
+            <div class="analysis-subcard">
+                <div class="panel-header">
+                    <h2>Frequency Spectrum (FFT)</h2>
+                </div>
+                <div class="canvas-container spectrum-container">
+                    <canvas id="cnvSpectrum"></canvas>
+                </div>
+            </div>
+
+            <!-- Live Calculation Readouts -->
+            <div class="analysis-subcard calculations-card">
+                <div class="panel-header">
+                    <h2>System Calculations</h2>
+                </div>
+                <div class="calc-grid">
+                    <div class="calc-box" data-calc="modIndex">
+                        <span class="calc-lbl" id="lblModIndex">Modulation Index (&mu;)</span>
+                        <span class="calc-val" id="calcModIndex">0.80</span>
+                    </div>
+                    <div class="calc-box" data-calc="bandwidth">
+                        <span class="calc-lbl">Bandwidth (B)</span>
+                        <span class="calc-val" id="calcBandwidth">60.0 Hz</span>
+                    </div>
+                    <div class="calc-box span-2" data-calc="sidebandFreqs">
+                        <span class="calc-lbl" id="lblSidebandFreqs">Sideband Freqs</span>
+                        <span class="calc-val" id="calcSidebandFreqs" style="font-size: 0.85rem; font-weight: 600;">LSB: 370 Hz | USB: 430 Hz</span>
+                    </div>
+                    <div class="calc-box" data-calc="carrierPower">
+                        <span class="calc-lbl">Carrier Power (P<sub>c</sub>)</span>
+                        <span class="calc-val" id="calcCarrierPower">3.12 W</span>
+                    </div>
+                    <div class="calc-box" data-calc="sidebandPower">
+                        <span class="calc-lbl">Sideband Power (P<sub>sb</sub>)</span>
+                        <span class="calc-val" id="calcSidebandPower">1.00 W</span>
+                    </div>
+                    <div class="calc-box" data-calc="totalPower">
+                        <span class="calc-lbl">Total Power (P<sub>t</sub>)</span>
+                        <span class="calc-val" id="calcTotalPower">4.12 W</span>
+                    </div>
+                    <div class="calc-box span-2" id="boxEfficiency" data-calc="efficiency">
+                        <span class="calc-lbl">Power Transmission Efficiency (&eta;)</span>
+                        <div class="progress-bar-container">
+                            <div class="progress-fill" id="efficiencyProgress" style="width: 24.2%;"></div>
+                            <span class="progress-text" id="calcEfficiency">24.2%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <p>Interactive Modulation Simulator. Designed for engineering labs & telecommunication study.</p>
+        <div class="footer-links">
+            <span class="active-badge">60 FPS Render</span>
+            <span class="active-badge">Analytical Bessel Solvers</span>
+        </div>
+    </footer>
+
+    <!-- Load Simulation Logic -->
+    <script src="app.js"></script>
+</body>
+</html>

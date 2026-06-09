@@ -1,0 +1,18 @@
+{
+  "name": "am-fm-modulation-simulator",
+  "version": "1.0.0",
+  "description": "Interactive AM and FM Modulation Learning Simulator with real-time oscilloscopes, dynamic calculations, noise injection, and interactive equations.",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx -y lite-server"
+  },
+  "keywords": [
+    "education",
+    "telecommunications",
+    "signal-processing",
+    "amplitude-modulation",
+    "frequency-modulation"
+  ],
+  "author": "Antigravity AI",
+  "license": "MIT"
+}
